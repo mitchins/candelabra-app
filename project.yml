@@ -1,0 +1,73 @@
+name: Candelabra
+options:
+  bundleIdPrefix: com.candelabra
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+
+packages:
+  FuzzyMatch:
+    url: https://github.com/ordo-one/FuzzyMatch
+    from: 1.0.0
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+
+targets:
+  Candelabra:
+    type: application
+    platform: macOS
+    dependencies:
+      - package: FuzzyMatch
+        product: FuzzyMatch
+    sources:
+      - path: Candelabra/Sources
+    resources:
+      - path: Candelabra/Resources
+        optional: true
+    info:
+      path: Candelabra/Info.plist
+    entitlements:
+      path: Candelabra/Candelabra.entitlements
+    postBuildScripts:
+      - script: |
+          DEST="/Applications/Candelabra.app"
+          if [ ! -w /Applications ]; then
+            echo "Installing to /Applications requires elevated privileges..."
+            sudo rm -rf "$DEST"
+            sudo cp -R "$BUILT_PRODUCTS_DIR/Candelabra.app" "$DEST"
+            sudo chown -R $(id -u):$(id -g) "$DEST"
+          else
+            rm -rf "$DEST"
+            cp -R "$BUILT_PRODUCTS_DIR/Candelabra.app" "$DEST"
+          fi
+        name: "Install to /Applications"
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mitchellcurrie.candelabra.app
+        PRODUCT_NAME: Candelabra
+        INFOPLIST_FILE: Candelabra/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Candelabra/Candelabra.entitlements
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+        COMBINE_HIDPI_IMAGES: YES
+
+  CandelabraTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: CandelabraTests
+    dependencies:
+      - target: Candelabra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mitchellcurrie.candelabra.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Candelabra.app/Contents/MacOS/Candelabra"
+        BUNDLE_LOADER: "$(TEST_HOST)"
